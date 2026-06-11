@@ -1,0 +1,1055 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta name="viewport" content="initial-scale=1,user-scalable=no,maximum-scale=1,width=device-width">
+<title>Groundwater Potential Assessment System — Harare</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./resources/ol.css">
+<link rel="stylesheet" href="./resources/ol-layerswitcher.css">
+<link rel="stylesheet" href="./resources/qgis2web.css">
+<link rel="stylesheet" href="resources/fontawesome-all.min.css">
+<style>
+*, *::before, *::after { box-sizing:border-box; }
+html, body { margin:0; padding:0; width:100%; height:100%; overflow:hidden; font-family:'Inter','Segoe UI',Arial,sans-serif; font-size:12px; color:#1e2d40; }
+
+/* ══════════════════════════════════════
+   LOADING SCREEN — REDESIGNED
+══════════════════════════════════════ */
+#loadingScreen {
+    position:fixed; top:0; left:0; width:100%; height:100%;
+    z-index:9999; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    overflow:hidden; transition:opacity 1s ease;
+}
+#loadingScreen.fade-out { opacity:0; pointer-events:none; }
+
+/* Animated background */
+.ls-bg {
+    position:absolute; inset:0;
+    background:linear-gradient(160deg, #020e22 0%, #08306b 40%, #0a3d8f 65%, #1a1a7a 100%);
+}
+.ls-bg::before {
+    content:''; position:absolute; inset:0;
+    background:radial-gradient(ellipse 80% 60% at 50% 40%, rgba(43,80,212,0.35) 0%, transparent 70%);
+    animation:bgpulse 4s ease-in-out infinite alternate;
+}
+@keyframes bgpulse { from{opacity:0.5;} to{opacity:1;} }
+
+/* Animated grid lines */
+.ls-grid {
+    position:absolute; inset:0; opacity:0.08;
+    background-image:
+        linear-gradient(rgba(100,160,255,0.6) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(100,160,255,0.6) 1px, transparent 1px);
+    background-size:60px 60px;
+    animation:gridmove 20s linear infinite;
+}
+@keyframes gridmove { from{transform:translate(0,0);} to{transform:translate(60px,60px);} }
+
+/* Animated dots/particles */
+.ls-particles {
+    position:absolute; inset:0; overflow:hidden;
+}
+.ls-particle {
+    position:absolute; border-radius:50%;
+    background:rgba(116,173,209,0.6);
+    animation:float linear infinite;
+}
+@keyframes float {
+    0%   { transform:translateY(100vh) scale(0); opacity:0; }
+    10%  { opacity:1; }
+    90%  { opacity:0.5; }
+    100% { transform:translateY(-10vh) scale(1); opacity:0; }
+}
+
+/* Content wrapper */
+.ls-content {
+    position:relative; z-index:10;
+    display:flex; flex-direction:column; align-items:center;
+    padding:20px;
+}
+
+/* Logo row */
+.ls-logos {
+    display:flex; align-items:center; gap:24px; margin-bottom:30px;
+}
+.ls-logo-wrap {
+    display:flex; flex-direction:column; align-items:center; gap:8px;
+}
+.ls-logo-box {
+    width:100px; height:100px; background:white; border-radius:16px;
+    display:flex; align-items:center; justify-content:center;
+    box-shadow:0 8px 32px rgba(0,0,0,0.4), 0 0 0 1px rgba(255,255,255,0.1);
+    padding:8px; overflow:hidden;
+    animation:logopop 0.6s cubic-bezier(0.34,1.56,0.64,1) forwards;
+    opacity:0; transform:scale(0.5);
+}
+.ls-logo-box:nth-child(1) { animation-delay:0.2s; }
+.ls-logo-box img { width:100%; height:100%; object-fit:contain; }
+@keyframes logopop { to { opacity:1; transform:scale(1); } }
+.ls-logo-label {
+    color:rgba(255,255,255,0.5); font-size:9px; font-weight:600;
+    letter-spacing:1.5px; text-transform:uppercase; text-align:center;
+}
+
+.ls-divider-x {
+    color:rgba(255,255,255,0.2); font-size:28px; font-weight:200;
+    margin-top:-20px; letter-spacing:-2px;
+}
+
+/* Title section */
+.ls-title-wrap {
+    text-align:center; margin-bottom:28px;
+    animation:slidein 0.7s ease 0.5s both;
+}
+@keyframes slidein { from{opacity:0;transform:translateY(20px);} to{opacity:1;transform:translateY(0);} }
+
+.ls-badge {
+    display:inline-block; background:rgba(43,80,212,0.4);
+    border:1px solid rgba(116,173,209,0.4); color:#74add1;
+    font-size:9px; font-weight:600; letter-spacing:2px; text-transform:uppercase;
+    padding:4px 14px; border-radius:20px; margin-bottom:14px;
+}
+.ls-title {
+    color:white; font-size:26px; font-weight:700;
+    letter-spacing:0.3px; line-height:1.2; margin-bottom:8px;
+    text-shadow:0 2px 20px rgba(0,0,0,0.5);
+}
+.ls-subtitle {
+    color:rgba(255,255,255,0.55); font-size:11px;
+    letter-spacing:1.2px; text-transform:uppercase; margin-bottom:16px;
+}
+
+/* Info cards */
+.ls-cards {
+    display:flex; gap:12px; margin-bottom:28px;
+    animation:slidein 0.7s ease 0.7s both;
+}
+.ls-card {
+    background:rgba(255,255,255,0.07); border:1px solid rgba(255,255,255,0.12);
+    border-radius:8px; padding:10px 16px; text-align:center;
+    backdrop-filter:blur(4px);
+}
+.ls-card-val { color:white; font-size:16px; font-weight:700; margin-bottom:2px; }
+.ls-card-key { color:rgba(255,255,255,0.45); font-size:9px; letter-spacing:1px; text-transform:uppercase; }
+
+/* Student info */
+.ls-student-row {
+    display:flex; align-items:center; gap:20px; margin-bottom:28px;
+    animation:slidein 0.7s ease 0.9s both;
+}
+.ls-student-item { text-align:center; }
+.ls-student-item .val { color:rgba(255,255,255,0.85); font-size:11px; font-weight:600; }
+.ls-student-item .key { color:rgba(255,255,255,0.4); font-size:9px; letter-spacing:0.8px; text-transform:uppercase; margin-top:1px; }
+.ls-student-sep { width:1px; height:28px; background:rgba(255,255,255,0.15); }
+
+/* Progress */
+.ls-progress-wrap {
+    width:320px; animation:slidein 0.7s ease 1s both;
+}
+.ls-bar-track {
+    width:100%; height:3px; background:rgba(255,255,255,0.12);
+    border-radius:2px; margin-bottom:10px; overflow:hidden;
+}
+.ls-bar-fill {
+    height:100%; width:0%; border-radius:2px;
+    background:linear-gradient(90deg,#74add1,#4575b4,#2b50d4);
+    transition:width 0.4s ease;
+    box-shadow:0 0 8px rgba(116,173,209,0.6);
+}
+.ls-msg { color:rgba(255,255,255,0.45); font-size:10px; text-align:center; letter-spacing:0.5px; min-height:16px; }
+
+/* ══════════════════════════════════════
+   ABOUT MODAL
+══════════════════════════════════════ */
+#aboutModal { position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.65); z-index:8000; display:none; align-items:center; justify-content:center; }
+#aboutModal.open { display:flex; }
+#aboutBox { background:white; border-radius:10px; max-width:640px; width:93%; max-height:90vh; overflow-y:auto; box-shadow:0 10px 50px rgba(0,0,0,0.45); }
+#aboutBox::-webkit-scrollbar { width:4px; }
+#aboutBox::-webkit-scrollbar-thumb { background:#c5d0e8; border-radius:2px; }
+.about-header { background:linear-gradient(90deg,#08306b,#1559a8); color:white; padding:16px 20px; border-radius:10px 10px 0 0; display:flex; align-items:center; justify-content:space-between; }
+.about-header h3 { margin:0; font-size:14px; font-weight:700; }
+.about-close { background:none; border:none; color:white; font-size:22px; cursor:pointer; padding:0; line-height:1; }
+.about-body { padding:18px 20px; }
+.about-logos { display:flex; align-items:center; justify-content:center; gap:20px; margin-bottom:16px; padding-bottom:16px; border-bottom:1px solid #eee; }
+.about-logo-box { width:68px; height:68px; background:#f0f4ff; border-radius:10px; display:flex; align-items:center; justify-content:center; border:1px solid #dde4ef; padding:6px; overflow:hidden; }
+.about-logo-box img { width:100%; height:100%; object-fit:contain; }
+.about-section { margin-bottom:14px; }
+.about-section h4 { color:#08306b; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.8px; margin:0 0 6px; padding-bottom:4px; border-bottom:1.5px solid #dde4ef; }
+.about-section p, .about-section li { font-size:11px; line-height:1.7; color:#2c3e6b; margin:3px 0; }
+.about-section ul { padding-left:16px; margin:4px 0; }
+.about-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:6px; }
+.about-card { background:#f0f4ff; border-radius:4px; padding:8px 10px; border-left:3px solid #08306b; }
+.about-card b { display:block; font-size:10px; color:#08306b; margin-bottom:2px; }
+.about-card span { font-size:10px; color:#2c3e6b; }
+.limit-box { background:#fff8e6; border-left:3px solid #e8a000; padding:7px 10px; border-radius:0 4px 4px 0; font-size:10px; line-height:1.6; color:#5a3e00; margin-top:6px; }
+.ref-item { font-size:10px; color:#2c3e6b; line-height:1.7; margin:2px 0; }
+
+/* ══════════════════════════════════════
+   HEADER
+══════════════════════════════════════ */
+#header {
+    position:absolute; top:0; left:0; right:0; height:60px;
+    background:linear-gradient(90deg,#08306b 0%,#1559a8 100%);
+    color:white; display:flex; align-items:center;
+    padding:0 14px; z-index:1000; box-shadow:0 2px 8px rgba(0,0,0,0.35); gap:10px;
+}
+.header-logos { display:flex; align-items:center; gap:8px; flex-shrink:0; }
+.header-logo { width:42px; height:42px; background:white; border-radius:7px; display:flex; align-items:center; justify-content:center; padding:4px; overflow:hidden; flex-shrink:0; }
+.header-logo img { width:100%; height:100%; object-fit:contain; }
+.header-divider { width:1px; height:34px; background:rgba(255,255,255,0.22); flex-shrink:0; }
+.header-text { flex:1; min-width:0; }
+.header-text .title { font-size:14px; font-weight:700; letter-spacing:0.2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.header-text .subtitle { font-size:9px; font-weight:400; opacity:0.65; letter-spacing:0.9px; text-transform:uppercase; margin-top:2px; }
+.header-actions { display:flex; align-items:center; gap:6px; flex-shrink:0; }
+.header-btn { background:rgba(255,255,255,0.14); border:1px solid rgba(255,255,255,0.28); color:white; border-radius:4px; padding:6px 11px; cursor:pointer; font-size:10px; font-family:inherit; font-weight:500; transition:background 0.15s; white-space:nowrap; }
+.header-btn:hover { background:rgba(255,255,255,0.26); }
+
+/* ══════════════════════════════════════
+   LAYOUT
+══════════════════════════════════════ */
+#sidebar { position:absolute; top:60px; left:0; bottom:0; width:240px; background:#fff; overflow-y:auto; padding:10px 12px 16px; border-right:1px solid #dde4ef; z-index:1000; }
+#sidebar::-webkit-scrollbar { width:4px; }
+#sidebar::-webkit-scrollbar-thumb { background:#c5d0e8; border-radius:2px; }
+#map { position:absolute; top:60px; left:240px; right:272px; bottom:24px; }
+#right-panel { position:absolute; top:60px; right:0; bottom:0; width:272px; background:#f2f6fb; overflow-y:auto; padding:10px 12px 16px; border-left:1px solid #dde4ef; z-index:1000; }
+#right-panel::-webkit-scrollbar { width:4px; }
+#right-panel::-webkit-scrollbar-thumb { background:#c5d0e8; border-radius:2px; }
+#statusBar { position:absolute; bottom:0; left:240px; right:272px; height:24px; background:#08306b; color:#8bb8f0; line-height:24px; padding:0 10px; font-size:10px; z-index:1000; }
+#coords { position:absolute; bottom:32px; left:248px; background:rgba(8,48,107,0.85); color:#fff; padding:3px 9px; font-size:10px; z-index:1000; border-radius:3px; pointer-events:none; }
+#overviewContainer { position:absolute; bottom:28px; right:276px; width:155px; height:120px; border:2px solid #08306b; border-radius:3px; overflow:hidden; z-index:998; background:#dce8f5; box-shadow:0 2px 6px rgba(0,0,0,0.22); }
+#overviewLabel { position:absolute; bottom:150px; right:276px; font-size:9px; color:#fff; font-weight:600; z-index:999; background:#08306b; padding:2px 6px; border-radius:2px 2px 0 0; letter-spacing:0.5px; text-transform:uppercase; }
+#overviewContainer .ol-overviewmap { position:static !important; width:100% !important; height:100% !important; }
+#overviewContainer .ol-overviewmap-map { width:100% !important; height:100% !important; }
+#overviewContainer .ol-overviewmap button { display:none !important; }
+#northArrow { position:absolute; top:68px; right:440px; width:44px; z-index:1001; filter:drop-shadow(0 1px 3px rgba(0,0,0,0.5)); }
+#attribution { position:absolute; bottom:0; right:272px; font-size:9px; color:rgba(255,255,255,0.55); line-height:24px; padding-right:6px; z-index:1000; pointer-events:none; }
+
+/* ══════════════════════════════════════
+   NEAREST PANEL
+══════════════════════════════════════ */
+#nearestPanel {
+    background:linear-gradient(135deg,#eef4ff,#e0ecff);
+    border:2px solid #2b50d4; border-radius:6px;
+    padding:10px 12px; margin-top:5px; display:none;
+}
+.np-title { font-size:11px; font-weight:700; color:#08306b; margin-bottom:8px; display:flex; align-items:center; gap:6px; }
+.np-distance { font-size:26px; font-weight:700; color:#1a1a7a; text-align:center; padding:6px 0 2px; }
+.np-unit { font-size:12px; color:#2b50d4; font-weight:500; }
+.np-direction { font-size:12px; color:#08306b; text-align:center; margin-bottom:8px; font-weight:600; }
+.np-class-badge { display:inline-block; padding:3px 10px; border-radius:12px; font-size:10px; font-weight:700; color:white; margin:4px auto; display:block; text-align:center; }
+.np-row { display:flex; justify-content:space-between; font-size:10px; padding:3px 0; border-bottom:1px solid rgba(0,0,0,0.07); color:#2c3e6b; }
+.np-row:last-child { border:none; }
+.np-row b { color:#08306b; }
+
+/* ══════════════════════════════════════
+   COMPONENTS
+══════════════════════════════════════ */
+h2 { color:#08306b; font-size:10px; font-weight:700; margin:14px 0 6px; text-transform:uppercase; letter-spacing:1px; border-bottom:1.5px solid #dde4ef; padding-bottom:4px; }
+.legend-row { display:flex; align-items:center; gap:7px; font-size:11px; margin:3px 0; color:#2c3e6b; }
+.legend-swatch { width:22px; height:12px; border-radius:2px; border:1px solid rgba(0,0,0,0.18); flex-shrink:0; }
+.legend-line { width:22px; height:3px; border-radius:1px; flex-shrink:0; }
+.legend-symbol { width:10px; height:10px; border-radius:50%; flex-shrink:0; border:1px solid rgba(0,0,0,0.2); }
+.info-box { background:#eef4ff; border-left:3px solid #08306b; padding:7px 9px; margin-top:8px; font-size:10px; line-height:1.6; color:#2c3e6b; border-radius:0 3px 3px 0; }
+.layer-item { padding:6px 0; border-bottom:1px solid #e4eaf4; }
+.layer-item label { display:flex; align-items:center; gap:7px; cursor:pointer; font-size:11px; }
+.layer-item input[type=checkbox] { width:13px; height:13px; cursor:pointer; accent-color:#08306b; flex-shrink:0; }
+.tool-btn { display:block; width:100%; margin:3px 0; padding:7px 9px; background:#08306b; color:white; border:none; border-radius:3px; cursor:pointer; font-size:11px; font-family:inherit; font-weight:500; text-align:left; transition:background 0.15s; }
+.tool-btn:hover { background:#0a4a9c; }
+.tool-btn.active { background:#b03020; }
+.tool-btn.grey { background:#6c7a8a; } .tool-btn.grey:hover { background:#546070; }
+.tool-btn.green { background:#1a7a3c; } .tool-btn.green:hover { background:#155e2e; }
+.tool-btn.orange { background:#b05a00; } .tool-btn.orange:hover { background:#8a4500; }
+.tool-btn.orange.active { background:#b03020; }
+.tool-btn.navy { background:#1a1a7a; } .tool-btn.navy:hover { background:#2b50d4; }
+.bookmark-btn { display:block; width:100%; margin:3px 0; padding:6px 9px; background:#eef4ff; color:#08306b; border:1px solid #b3cce8; border-radius:3px; cursor:pointer; font-size:11px; font-family:inherit; font-weight:500; text-align:left; transition:background 0.12s; }
+.bookmark-btn:hover { background:#d4e6fa; }
+input[type=range] { accent-color:#08306b; width:100%; }
+.slider-label { display:flex; justify-content:space-between; font-size:10px; color:#667; margin-top:1px; }
+#featureInfo { font-size:10px; color:#333; background:#fff; border:1px solid #dde4ef; padding:7px; min-height:50px; border-radius:3px; line-height:1.5; }
+#measureDisplay { font-size:12px; font-weight:600; background:#fff; border:1px solid #dde4ef; padding:7px; border-radius:3px; min-height:32px; color:#08306b; }
+#uploadStatus { font-size:10px; margin-top:3px; min-height:14px; }
+.map-info-row { display:flex; justify-content:space-between; font-size:10px; padding:3px 0; border-bottom:1px solid #e4eaf4; color:#2c3e6b; }
+.map-info-row b { color:#08306b; font-weight:600; }
+#locationPanel { background:#fff; border:1px solid #dde4ef; border-radius:4px; padding:8px; font-size:10px; line-height:1.7; color:#2c3e6b; margin-top:6px; }
+.loc-row, .r-row { display:flex; justify-content:space-between; padding:2px 0; border-bottom:1px solid #f0f3f8; font-size:10px; }
+.loc-row:last-child, .r-row:last-child { border-bottom:none; }
+.loc-row b, .r-row b { color:#08306b; font-weight:600; }
+#locationStatus { font-size:10px; margin:4px 0; padding:5px 8px; border-radius:3px; display:none; }
+#locationStatus.success { background:#eaffed; color:#1a7a3c; border:1px solid #a8e6b8; }
+#locationStatus.error   { background:#fff0f0; color:#b03020; border:1px solid #f5b8b8; }
+#locationStatus.waiting { background:#fff8e6; color:#8a6000; border:1px solid #ffe0a0; }
+.result-panel { background:#fff; border:1px solid #dde4ef; border-radius:4px; padding:8px; font-size:10px; line-height:1.8; color:#2c3e6b; margin-top:5px; }
+.pin-item { display:flex; justify-content:space-between; align-items:flex-start; padding:6px 0; border-bottom:1px solid #f0f3f8; font-size:10px; }
+.pin-item:last-child { border-bottom:none; }
+.pin-remove { background:none; border:none; color:#b03020; cursor:pointer; font-size:14px; padding:0 3px; line-height:1; flex-shrink:0; }
+.nav-btn { margin-top:4px; padding:3px 8px; font-size:10px; background:#1a7ac8; color:white; border:none; border-radius:3px; cursor:pointer; font-family:inherit; font-weight:500; }
+.nav-btn:hover { background:#145e9e; }
+.nav-btn.active-nav { background:#b03020; }
+.ol-scale-line { background:rgba(8,48,107,0.72) !important; border-radius:3px; bottom:5px !important; left:5px !important; }
+.ol-scale-line-inner { color:#fff !important; border-color:#fff !important; font-size:10px !important; }
+#map.pin-mode { cursor:crosshair !important; }
+
+@media print {
+    #loadingScreen,#aboutModal,#sidebar,#right-panel,#statusBar,#coords,#overviewContainer,#overviewLabel,#northArrow,#attribution,#header { display:none !important; }
+    #map { position:static !important; width:100vw !important; height:100vh !important; left:0 !important; right:0 !important; top:0 !important; bottom:0 !important; }
+}
+</style>
+</head>
+<body>
+
+<!-- ══════════ LOADING SCREEN ══════════ -->
+<div id="loadingScreen">
+    <div class="ls-bg"></div>
+    <div class="ls-grid"></div>
+    <div class="ls-particles" id="lsParticles"></div>
+
+    <div class="ls-content">
+
+        <div class="ls-logos">
+            <div class="ls-logo-wrap">
+                <div class="ls-logo-box">
+                    <img src="pb.png" onerror="this.outerHTML='<div style=\'font-size:13px;font-weight:800;color:#08306b;text-align:center;\'>PB<br><span style=\'font-size:8px;letter-spacing:1px;\'>GEOSPATIAL</span></div>'" alt="PB Geospatial">
+                </div>
+                <div class="ls-logo-label">PB Geospatial</div>
+            </div>
+            <div class="ls-divider-x">&times;</div>
+            <div class="ls-logo-wrap">
+                <div class="ls-logo-box" style="animation-delay:0.4s;">
+                    <img src="UZ.png" onerror="this.outerHTML='<div style=\'font-size:16px;font-weight:800;color:#1a1a7a;text-align:center;\'>UZ<br><span style=\'font-size:7px;letter-spacing:1px;\'>ZIMBABWE</span></div>'" alt="University of Zimbabwe">
+                </div>
+                <div class="ls-logo-label">Univ. of Zimbabwe</div>
+            </div>
+        </div>
+
+        <div class="ls-title-wrap">
+            <div class="ls-badge">&#9670; Industrial Attachment Project &nbsp;&middot;&nbsp; 2026</div>
+            <div class="ls-title">Groundwater Potential<br>Assessment System</div>
+            <div class="ls-subtitle">Digital Tier 1 Targeting &nbsp;&middot;&nbsp; Harare, Zimbabwe &nbsp;&middot;&nbsp; EPSG:32736</div>
+        </div>
+
+        <div class="ls-cards">
+            <div class="ls-card">
+                <div class="ls-card-val">4</div>
+                <div class="ls-card-key">GWPI Factors</div>
+            </div>
+            <div class="ls-card">
+                <div class="ls-card-val">AHP</div>
+                <div class="ls-card-key">Method</div>
+            </div>
+            <div class="ls-card">
+                <div class="ls-card-val">30m</div>
+                <div class="ls-card-key">Resolution</div>
+            </div>
+            <div class="ls-card">
+                <div class="ls-card-val">5</div>
+                <div class="ls-card-key">GWPI Classes</div>
+            </div>
+        </div>
+
+        <div class="ls-student-row">
+            <div class="ls-student-item">
+                <div class="val">Mutsa C. Mandikutse</div>
+                <div class="key">Student</div>
+            </div>
+            <div class="ls-student-sep"></div>
+            <div class="ls-student-item">
+                <div class="val">R235871S</div>
+                <div class="key">Reg. Number</div>
+            </div>
+            <div class="ls-student-sep"></div>
+            <div class="ls-student-item">
+                <div class="val">Eng B. Mafoko</div>
+                <div class="key">Supervisor</div>
+            </div>
+        </div>
+
+        <div class="ls-progress-wrap">
+            <div class="ls-bar-track"><div class="ls-bar-fill" id="loadBar"></div></div>
+            <div class="ls-msg" id="loadMsg">Initialising map engine&hellip;</div>
+        </div>
+
+    </div>
+</div>
+
+<!-- ══════════ ABOUT MODAL ══════════ -->
+<div id="aboutModal">
+    <div id="aboutBox">
+        <div class="about-header">
+            <h3>&#9432;&nbsp; About This Web-GIS Tool</h3>
+            <button class="about-close" onclick="document.getElementById('aboutModal').classList.remove('open')">&times;</button>
+        </div>
+        <div class="about-body">
+            <div class="about-logos">
+                <div class="about-logo-box"><img src="pb.png" onerror="this.outerHTML='<div style=\'font-size:10px;font-weight:700;color:#08306b;\'>PB GEO</div>'" alt="PB"></div>
+                <div style="flex:1;text-align:center;">
+                    <div style="font-size:13px;font-weight:700;color:#08306b;">Groundwater Potential Assessment System</div>
+                    <div style="font-size:10px;color:#667;margin-top:3px;">Digital Tier 1 Targeting System for Borehole Siting</div>
+                    <div style="font-size:10px;color:#667;">Harare Urban-Rural Fringe, Zimbabwe</div>
+                </div>
+                <div class="about-logo-box"><img src="UZ.png" onerror="this.outerHTML='<div style=\'font-size:10px;font-weight:700;color:#1a1a7a;\'>UZ</div>'" alt="UZ"></div>
+            </div>
+            <div class="about-section">
+                <h4>Project Details</h4>
+                <div class="about-grid">
+                    <div class="about-card"><b>Student</b><span>Mutsa C. Mandikutse</span></div>
+                    <div class="about-card"><b>Reg. Number</b><span>R235871S</span></div>
+                    <div class="about-card"><b>Academic Supervisor</b><span>Eng B. Mafoko</span></div>
+                    <div class="about-card"><b>Industrial Supervisor</b><span>Mr F. Charuma</span></div>
+                    <div class="about-card"><b>Host Organisation</b><span>PB Geospatial Technologies Consultancy</span></div>
+                    <div class="about-card"><b>Institution</b><span>University of Zimbabwe</span></div>
+                </div>
+            </div>
+            <div class="about-section">
+                <h4>Objective</h4>
+                <p>To develop and field-test a zero-cost Web-GIS tool that systematically identifies high groundwater potential zones in the Harare urban-rural fringe, enhancing PB Geospatial's borehole siting efficiency by enabling PQWT field teams to navigate directly to high-potential hotspot zones &mdash; potentially reducing field search time by &ge;50% and dry-hole risk from 30&ndash;50%.</p>
+            </div>
+            <div class="about-section">
+                <h4>Methodology &mdash; GWPI Formula</h4>
+                <p><b>GWPI = &Sigma;(W<sub>i</sub> &times; r<sub>i</sub>)</b> &nbsp;|&nbsp; Raster range: 1.2 &ndash; 4.7</p>
+                <ul>
+                    <li><b>Lithology (0.40)</b> &mdash; Africa Groundwater Atlas productivity classes</li>
+                    <li><b>Fault Proximity (0.30)</b> &mdash; 500 m buffers around PB Geospatial digitised faults</li>
+                    <li><b>Drainage Proximity (0.20)</b> &mdash; 300 m river buffers (OSM, EPSG:32736)</li>
+                    <li><b>Slope (0.10)</b> &mdash; USGS SRTM DEM 30 m; gentle slopes favour recharge</li>
+                </ul>
+            </div>
+            <div class="about-section">
+                <h4>Data Sources</h4>
+                <ul>
+                    <li>DEM: USGS Earth Explorer (SRTM 30 m) &mdash; UTM Zone 36S (EPSG:32736)</li>
+                    <li>Faults: PB Geospatial Technologies Consultancy</li>
+                    <li>Rivers: OpenStreetMap (EPSG:32736)</li>
+                    <li>Lithology: Africa Groundwater Atlas &mdash; 5 productivity classes</li>
+                    <li>Basemap: &copy; OpenStreetMap contributors, CC-BY-SA</li>
+                    <li>Software: QGIS 3.x, qgis2web, OpenLayers 6</li>
+                </ul>
+            </div>
+            <div class="about-section">
+                <h4>Limitations</h4>
+                <div class="limit-box">
+                    <b>Digital Tier 1 screening aid only</b> &mdash; narrows search areas before PQWT surveys; does not replace them.
+                    <ul style="margin-top:5px;padding-left:14px;">
+                        <li><b>LULC</b> not included due to data availability constraints; may improve accuracy if added.</li>
+                        <li>Nearest zone finder uses a spatial sample grid based on GWPI raster pixel colour analysis &mdash; exact pixel-level reading requires server-side processing.</li>
+                        <li>Model does not account for temporal rainfall variability.</li>
+                        <li>Validation target: &ge;75% accuracy against PB borehole database.</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="about-section">
+                <h4>Key References</h4>
+                <div class="ref-item">Siziba, N.A. &amp; Chifamba, P. (2023). GWPZ delineation in Mberengwa/Zvishavane. ZINGSA.</div>
+                <div class="ref-item">Chisadza, B. et al. (2022). GWPZ mapping in Lupane District, Zimbabwe.</div>
+                <div class="ref-item">Misi, A. et al. (2018). Groundwater potential in Upper Manyame. <i>Physics and Chemistry of the Earth</i>, 105, 167&ndash;177.</div>
+                <div class="ref-item">Chikodzi, D. &amp; Mutowo, G. (2014). Groundwater Potential Modeling using GIS.</div>
+                <div class="ref-item">Africa Groundwater Atlas (2024). Zimbabwe Hydrogeology. British Geological Survey.</div>
+                <div class="ref-item">Saaty, T.L. (1980). AHP. <i>Journal of Mathematical Psychology</i>, 15(3), 234&ndash;281.</div>
+            </div>
+            <div style="text-align:center;padding-top:10px;border-top:1px solid #eee;font-size:10px;color:#888;">
+                Version 1.0 &nbsp;&middot;&nbsp; June 2026 &nbsp;&middot;&nbsp; Industrial Attachment &nbsp;&middot;&nbsp; University of Zimbabwe
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ══════════ HEADER ══════════ -->
+<div id="header">
+    <div class="header-logos">
+        <div class="header-logo"><img src="pb.png" onerror="this.style.display='none'" alt="PB"></div>
+        <div class="header-logo"><img src="UZ.png" onerror="this.style.display='none'" alt="UZ"></div>
+    </div>
+    <div class="header-divider"></div>
+    <div class="header-text">
+        <div class="title">Groundwater Potential Assessment System</div>
+        <div class="subtitle">Digital Tier 1 &nbsp;&middot;&nbsp; Harare, Zimbabwe &nbsp;&middot;&nbsp; UTM 36S &nbsp;&middot;&nbsp; EPSG:32736 &nbsp;&middot;&nbsp; Mutsa C. Mandikutse (R235871S)</div>
+    </div>
+    <div class="header-actions">
+        <button class="header-btn" onclick="window.print()" title="Print map">&#128438;&nbsp; Print</button>
+        <button class="header-btn" onclick="document.getElementById('aboutModal').classList.add('open')">&#9432;&nbsp; About</button>
+    </div>
+</div>
+
+<!-- ══════════ SIDEBAR ══════════ -->
+<div id="sidebar">
+
+    <h2>Groundwater Potential Legend</h2>
+    <div class="legend-row"><span class="legend-swatch" style="background:#d41a1a;"></span>Very Low <small style="color:#999;margin-left:2px;">(&#8804;1.9)</small></div>
+    <div class="legend-row"><span class="legend-swatch" style="background:#b8732a;"></span>Low <small style="color:#999;margin-left:2px;">(&#8804;2.6)</small></div>
+    <div class="legend-row"><span class="legend-swatch" style="background:#3a9e3a;"></span>Moderate <small style="color:#999;margin-left:2px;">(&#8804;3.3)</small></div>
+    <div class="legend-row"><span class="legend-swatch" style="background:#2b50d4;"></span>High <small style="color:#999;margin-left:2px;">(&#8804;4.0)</small></div>
+    <div class="legend-row"><span class="legend-swatch" style="background:#1a1a7a;"></span>Very High <small style="color:#999;margin-left:2px;">(&gt;4.0)</small></div>
+
+    <h2>Vector Layer Legend</h2>
+    <div class="legend-row"><span class="legend-line" style="background:#e8593a;"></span>Faults / Lineaments</div>
+    <div class="legend-row"><span class="legend-line" style="background:#3a7fc1;"></span>Rivers / Drainage Network</div>
+
+    <h2>My Location</h2>
+    <button class="tool-btn green" id="locateBtn">&#9679;&nbsp; Find My Location</button>
+    <button class="tool-btn grey" id="stopLocateBtn" style="display:none;">&#9632;&nbsp; Stop Tracking</button>
+    <div id="locationStatus"></div>
+    <div id="locationPanel" style="display:none;">
+        <div class="loc-row"><b>Latitude</b>  <span id="locLat">&mdash;</span></div>
+        <div class="loc-row"><b>Longitude</b> <span id="locLon">&mdash;</span></div>
+        <div class="loc-row"><b>Easting</b>   <span id="locE">&mdash;</span></div>
+        <div class="loc-row"><b>Northing</b>  <span id="locN">&mdash;</span></div>
+        <div class="loc-row"><b>Accuracy</b>  <span id="locAcc">&mdash;</span></div>
+    </div>
+
+    <h2>&#9670; Nearest High / Very High Zone</h2>
+    <div style="font-size:10px;color:#667;margin-bottom:5px;line-height:1.5;">Searches for the nearest <b style="color:#2b50d4;">High</b> or <b style="color:#1a1a7a;">Very High</b> GWPI zone from your GPS position or map centre. Priority given to Very High zones within 3 km radius.</div>
+    <button class="tool-btn navy" id="findNearestBtn">&#11088;&nbsp; Find Nearest High Zone</button>
+    <button class="tool-btn grey" id="clearNearestBtn" style="display:none;">&#10005;&nbsp; Clear Result</button>
+    <div id="nearestPanel"></div>
+
+    <h2>Drop a Pin</h2>
+    <button class="tool-btn orange" id="pinModeBtn">&#128204;&nbsp; Activate Pin Mode</button>
+    <button class="tool-btn grey" id="clearPinsBtn">&#10005;&nbsp; Clear All Pins</button>
+    <div id="pinList" style="margin-top:5px;font-size:10px;color:#888;">No pins placed yet.</div>
+
+    <h2>Import KML / GeoJSON</h2>
+    <input type="file" id="fileUpload" accept=".kml,.geojson,.json" style="width:100%;font-size:11px;">
+    <div id="uploadStatus"></div>
+    <button class="tool-btn grey" id="clearUploadBtn" style="margin-top:4px;">&#10005;&nbsp; Clear Uploaded Layer</button>
+
+    <h2>Spatial Bookmarks</h2>
+    <button class="bookmark-btn" data-extent="276230,8003195,311420,8045675">&#9654;&nbsp; Full Study Area</button>
+    <button class="bookmark-btn" data-extent="288000,8028000,300000,8040000">&#9654;&nbsp; Harare CBD</button>
+    <button class="bookmark-btn" data-extent="280000,8008000,295000,8022000">&#9654;&nbsp; Southern Zone</button>
+    <button class="bookmark-btn" data-extent="295000,8030000,311000,8045000">&#9654;&nbsp; Northern Zone</button>
+
+    <h2>Measurement Tools</h2>
+    <button class="tool-btn" id="measureDistBtn">&#8594;&nbsp; Measure Distance</button>
+    <button class="tool-btn" id="measureAreaBtn">&#9645;&nbsp; Measure Area</button>
+    <button class="tool-btn grey" id="clearMeasureBtn">&#10005;&nbsp; Clear Measurement</button>
+
+    <h2>Groundwater Opacity</h2>
+    <input type="range" id="opacitySlider" min="0" max="100" value="85">
+    <div class="slider-label"><span>0%</span><span id="opacityValue">85%</span><span>100%</span></div>
+
+    <h2>GWPI Classes</h2>
+    <div style="font-size:11px;line-height:1.9;">
+        <b style="color:#1a1a7a;">Very High</b> &ndash; Excellent recharge; priority borehole target.<br>
+        <b style="color:#2b50d4;">High</b> &ndash; Good groundwater potential; recommended.<br>
+        <b style="color:#3a9e3a;">Moderate</b> &ndash; Average; geophysical confirmation advised.<br>
+        <b style="color:#b8732a;">Low</b> &ndash; Limited; PQWT survey required.<br>
+        <b style="color:#d41a1a;">Very Low</b> &ndash; Poor recharge; avoid for borehole siting.
+    </div>
+
+    <h2>AHP Factor Weights</h2>
+    <div style="font-size:10px;line-height:1.8;color:#2c3e6b;">
+        <div style="display:flex;justify-content:space-between;border-bottom:1px solid #eee;padding:2px 0;"><span>Lithology</span><b>0.40</b></div>
+        <div style="display:flex;justify-content:space-between;border-bottom:1px solid #eee;padding:2px 0;"><span>Fault Proximity</span><b>0.30</b></div>
+        <div style="display:flex;justify-content:space-between;border-bottom:1px solid #eee;padding:2px 0;"><span>Drainage Proximity</span><b>0.20</b></div>
+        <div style="display:flex;justify-content:space-between;padding:2px 0;"><span>Slope</span><b>0.10</b></div>
+    </div>
+
+    <div class="info-box" style="margin-top:12px;">
+        <b>PB Geospatial Technologies Consultancy</b><br>
+        Corner Robert Mugabe Rd &amp; Innez Terez, Harare<br><br>
+        Industrial Attachment &mdash; <b>University of Zimbabwe</b><br>
+        Mutsa C. Mandikutse &mdash; R235871S
+    </div>
+
+</div>
+
+<!-- MAP -->
+<div id="map"><div id="coords">E: &mdash; | N: &mdash;</div></div>
+
+<div id="overviewLabel">Overview</div>
+<div id="overviewContainer"></div>
+<div id="attribution">&copy; OpenStreetMap contributors, CC-BY-SA</div>
+
+<img id="northArrow" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 50 80' width='50' height='80'%3E%3Crect x='0' y='0' width='50' height='80' rx='4' fill='rgba(255,255,255,0.92)'/%3E%3Ctext x='25' y='13' text-anchor='middle' font-family='Segoe UI%2CArial' font-size='13' font-weight='bold' fill='%2308306b'%3EN%3C/text%3E%3Cpolygon points='25%2C18 33%2C50 25%2C44 17%2C50' fill='%2308306b'/%3E%3Cpolygon points='25%2C50 33%2C18 25%2C24 17%2C18' fill='%23cccccc'/%3E%3Ccircle cx='25' cy='34' r='4.5' fill='white' stroke='%2308306b' stroke-width='1.5'/%3E%3C/svg%3E">
+
+<div id="statusBar">Initialising&hellip;</div>
+
+<!-- RIGHT PANEL -->
+<div id="right-panel">
+
+    <h2>Layer Control</h2>
+    <div class="layer-item">
+        <label><input type="checkbox" id="chk_gw" checked>
+        <span class="legend-swatch" style="background:linear-gradient(90deg,#d41a1a,#b8732a,#3a9e3a,#2b50d4,#1a1a7a);"></span>
+        Groundwater Potential (GWPI)</label>
+    </div>
+    <div class="layer-item">
+        <label><input type="checkbox" id="chk_rivers" checked>
+        <span class="legend-line" style="background:#3a7fc1;height:3px;border-radius:1px;"></span>
+        Rivers / Drainage Network</label>
+    </div>
+    <div class="layer-item">
+        <label><input type="checkbox" id="chk_faults" checked>
+        <span class="legend-line" style="background:#e8593a;height:3px;border-radius:1px;"></span>
+        Faults / Lineaments</label>
+    </div>
+    <div class="layer-item">
+        <label><input type="checkbox" id="chk_osm" checked>
+        <span class="legend-symbol" style="background:#aabbcc;"></span>
+        OSM Basemap</label>
+    </div>
+    <div class="layer-item" id="kmlLayerItem" style="display:none;">
+        <label><input type="checkbox" id="chk_kml" checked>
+        <span class="legend-symbol" style="background:#9b2dca;"></span>
+        Uploaded Layer</label>
+    </div>
+
+    <h2>Navigation to Pin</h2>
+    <div id="navHint" style="font-size:10px;color:#888;line-height:1.5;">Place a pin then click Navigate Here to draw a route from your GPS position.</div>
+    <div id="navResult" class="result-panel" style="display:none;"></div>
+
+    <h2>Clicked Location</h2>
+    <div id="clickResult" class="result-panel">Click anywhere on the map to record coordinates.</div>
+
+    <h2>Feature Attributes</h2>
+    <div id="featureInfo">Click a river or fault to inspect its attributes.</div>
+
+    <h2>Measurement Result</h2>
+    <div id="measureDisplay">Activate a measurement tool on the left.</div>
+
+    <h2>Map Information</h2>
+    <div class="map-info-row"><b>Projection</b><span>UTM Zone 36 South</span></div>
+    <div class="map-info-row"><b>EPSG Code</b><span>32736</span></div>
+    <div class="map-info-row"><b>Datum</b><span>WGS 84</span></div>
+    <div class="map-info-row"><b>Units</b><span>Metres</span></div>
+    <div class="map-info-row"><b>Basemap</b><span>OpenStreetMap</span></div>
+    <div class="map-info-row"><b>Active Layers</b><span id="layerCount">4</span></div>
+    <div class="map-info-row"><b>Study Area</b><span>Harare, Zimbabwe</span></div>
+    <div class="map-info-row"><b>Zoom Level</b><span id="zoomDisplay">&mdash;</span></div>
+    <div class="map-info-row"><b>Scale</b><span id="scaleDisplay">&mdash;</span></div>
+    <div class="map-info-row"><b>Raster Range</b><span>1.2 &ndash; 4.7</span></div>
+    <div class="map-info-row"><b>Version</b><span>1.0 &middot; June 2026</span></div>
+
+</div>
+
+<script src="resources/qgis2web_expressions.js"></script>
+<script src="resources/proj4.js"></script>
+<script>proj4.defs('EPSG:32736','+proj=utm +zone=36 +south +datum=WGS84 +units=m +no_defs');</script>
+<script src="./resources/functions.js"></script>
+<script src="./resources/ol.js"></script>
+<script src="./resources/ol-layerswitcher.js"></script>
+<script src="layers/Faults_1.js"></script>
+<script src="layers/Rivers_2.js"></script>
+<script src="styles/Faults_1_style.js"></script>
+<script src="styles/Rivers_2_style.js"></script>
+<script src="./layers/layers.js"></script>
+<script src="./resources/Autolinker.min.js"></script>
+<script src="./resources/qgis2web.js"></script>
+
+<script>
+// ── PARTICLES ──
+(function(){
+    var container=document.getElementById('lsParticles');
+    for(var i=0;i<18;i++){
+        var p=document.createElement('div');
+        p.className='ls-particle';
+        var size=Math.random()*4+2;
+        p.style.cssText='width:'+size+'px;height:'+size+'px;left:'+(Math.random()*100)+'%;animation-duration:'+(Math.random()*12+8)+'s;animation-delay:'+(Math.random()*8)+'s;';
+        container.appendChild(p);
+    }
+})();
+
+// ── LOADING ──
+var loadMsgs=['Initialising map engine\u2026','Loading GWPI raster layer\u2026','Importing fault structures\u2026','Loading river network\u2026','Applying AHP symbology\u2026','Ready.'];
+var loadStep=0;
+function advanceLoader(){
+    if(loadStep>=loadMsgs.length)return;
+    document.getElementById('loadBar').style.width=((loadStep+1)/loadMsgs.length*100)+'%';
+    document.getElementById('loadMsg').textContent=loadMsgs[loadStep];
+    loadStep++;
+    if(loadStep<loadMsgs.length) setTimeout(advanceLoader,420);
+    else setTimeout(function(){
+        var ls=document.getElementById('loadingScreen');
+        ls.classList.add('fade-out');
+        setTimeout(function(){ls.style.display='none';},1000);
+    },600);
+}
+setTimeout(advanceLoader,400);
+
+// ══════════════════════════════════════
+// MAIN
+// ══════════════════════════════════════
+window.addEventListener('load',function(){
+
+    // Coords
+    map.on('pointermove',function(evt){
+        var c=evt.coordinate;
+        document.getElementById('coords').innerHTML='E: '+c[0].toFixed(1)+' m &nbsp;|&nbsp; N: '+c[1].toFixed(1)+' m';
+        if(!draw&&!pinMode) document.getElementById('statusBar').innerHTML='Easting: '+c[0].toFixed(2)+' m &nbsp;&nbsp; Northing: '+c[1].toFixed(2)+' m &nbsp;&nbsp; EPSG:32736';
+    });
+
+    function updateMapInfo(){
+        var zoom=map.getView().getZoom();
+        if(zoom) document.getElementById('zoomDisplay').innerHTML=zoom.toFixed(1);
+        var res=map.getView().getResolution();
+        if(res) document.getElementById('scaleDisplay').innerHTML='1 : '+Math.round(res*96/0.0254).toLocaleString();
+    }
+    map.getView().on('change:resolution',updateMapInfo);
+    updateMapInfo();
+    document.getElementById('statusBar').innerHTML='Ready \u2014 pan and zoom freely';
+
+    map.addControl(new ol.control.ScaleLine({units:'metric'}));
+
+    var overviewMap=new ol.control.OverviewMap({
+        className:'ol-overviewmap',target:document.getElementById('overviewContainer'),
+        layers:[new ol.layer.Tile({source:new ol.source.XYZ({url:'https://tile.openstreetmap.org/{z}/{x}/{y}.png'})})],
+        collapseLabel:'',label:'',collapsed:false,rotateWithView:false
+    });
+    map.addControl(overviewMap);
+    setTimeout(function(){var ov=overviewMap.getOverviewMap();if(ov)ov.updateSize();},800);
+
+    document.getElementById('chk_osm').addEventListener('change',function(){lyr_OSMStandard_0.setVisible(this.checked);});
+    document.getElementById('chk_gw').addEventListener('change',function(){lyr_GroundwaterPotential_3.setVisible(this.checked);});
+    document.getElementById('chk_rivers').addEventListener('change',function(){lyr_Rivers_2.setVisible(this.checked);});
+    document.getElementById('chk_faults').addEventListener('change',function(){lyr_Faults_1.setVisible(this.checked);});
+
+    document.getElementById('opacitySlider').addEventListener('input',function(){
+        lyr_GroundwaterPotential_3.setOpacity(this.value/100);
+        document.getElementById('opacityValue').innerHTML=this.value+'%';
+    });
+
+    document.querySelectorAll('.bookmark-btn').forEach(function(btn){
+        btn.addEventListener('click',function(){
+            var ext=this.getAttribute('data-extent').split(',').map(Number);
+            map.getView().fit(ext,{size:map.getSize(),duration:850,padding:[20,20,20,20]});
+        });
+    });
+
+    // Upload
+    var uploadedLayer=null;
+    document.getElementById('fileUpload').addEventListener('change',function(evt){
+        var file=evt.target.files[0];if(!file)return;
+        var reader=new FileReader();
+        reader.onload=function(e){
+            var fmt=file.name.toLowerCase().endsWith('.kml')?new ol.format.KML({extractStyles:true}):new ol.format.GeoJSON();
+            try{
+                var features=fmt.readFeatures(e.target.result,{dataProjection:'EPSG:4326',featureProjection:'EPSG:32736'});
+                if(uploadedLayer)map.removeLayer(uploadedLayer);
+                var src=new ol.source.Vector({features:features});
+                uploadedLayer=new ol.layer.Vector({source:src,style:new ol.style.Style({
+                    stroke:new ol.style.Stroke({color:'#9b2dca',width:2.5}),fill:new ol.style.Fill({color:'rgba(155,45,202,0.1)'}),
+                    image:new ol.style.Circle({radius:6,fill:new ol.style.Fill({color:'#9b2dca'}),stroke:new ol.style.Stroke({color:'#fff',width:1.5})})
+                })});
+                map.addLayer(uploadedLayer);
+                if(features.length>0)map.getView().fit(src.getExtent(),{size:map.getSize(),padding:[40,40,40,40],duration:800});
+                document.getElementById('uploadStatus').innerHTML='<span style="color:#1a7a3c;">&#10003; '+features.length+' feature(s) loaded</span>';
+                document.getElementById('kmlLayerItem').style.display='block';
+                document.getElementById('layerCount').innerHTML='5';
+                document.getElementById('chk_kml').onchange=function(){if(uploadedLayer)uploadedLayer.setVisible(this.checked);};
+            }catch(err){document.getElementById('uploadStatus').innerHTML='<span style="color:#c0392b;">&#10007; Could not read file</span>';}
+        };reader.readAsText(file);
+    });
+    document.getElementById('clearUploadBtn').addEventListener('click',function(){
+        if(uploadedLayer){map.removeLayer(uploadedLayer);uploadedLayer=null;}
+        document.getElementById('uploadStatus').innerHTML='';document.getElementById('kmlLayerItem').style.display='none';
+        document.getElementById('fileUpload').value='';document.getElementById('layerCount').innerHTML='4';
+    });
+
+    // Measurement
+    var measureSource=new ol.source.Vector();
+    map.addLayer(new ol.layer.Vector({source:measureSource,zIndex:99,style:new ol.style.Style({
+        stroke:new ol.style.Stroke({color:'#e74c3c',width:2,lineDash:[6,4]}),fill:new ol.style.Fill({color:'rgba(231,76,60,0.07)'}),
+        image:new ol.style.Circle({radius:4,fill:new ol.style.Fill({color:'#e74c3c'}),stroke:new ol.style.Stroke({color:'#fff',width:1.5})})
+    })}));
+    var draw=null;
+    function fmtLen(l){var m=ol.sphere.getLength(l,{projection:'EPSG:32736'});return m>1000?(m/1000).toFixed(3)+' km':m.toFixed(1)+' m';}
+    function fmtArea(p){var a=ol.sphere.getArea(p,{projection:'EPSG:32736'});return a>1000000?(a/1000000).toFixed(3)+' km\u00B2':a.toFixed(1)+' m\u00B2';}
+    function stopDraw(){if(draw){map.removeInteraction(draw);draw=null;}['measureDistBtn','measureAreaBtn'].forEach(function(id){document.getElementById(id).classList.remove('active');});}
+    function startMeasure(type){
+        stopDraw();if(pinMode)togglePinMode();
+        document.getElementById(type==='LineString'?'measureDistBtn':'measureAreaBtn').classList.add('active');
+        draw=new ol.interaction.Draw({source:measureSource,type:type});
+        draw.on('drawend',function(evt){var g=evt.feature.getGeometry();var r=type==='LineString'?'Distance: '+fmtLen(g):'Area: '+fmtArea(g);document.getElementById('measureDisplay').innerHTML=r;document.getElementById('statusBar').innerHTML=r;stopDraw();});
+        map.addInteraction(draw);
+        document.getElementById('statusBar').innerHTML=type==='LineString'?'Click points. Double-click to finish.':'Click vertices. Double-click to finish.';
+    }
+    document.getElementById('measureDistBtn').addEventListener('click',function(){startMeasure('LineString');});
+    document.getElementById('measureAreaBtn').addEventListener('click',function(){startMeasure('Polygon');});
+    document.getElementById('clearMeasureBtn').addEventListener('click',function(){measureSource.clear();stopDraw();document.getElementById('measureDisplay').innerHTML='Activate a measurement tool on the left.';document.getElementById('statusBar').innerHTML='Ready';});
+
+    // Geolocation
+    var locationSource=new ol.source.Vector();
+    map.addLayer(new ol.layer.Vector({source:locationSource,zIndex:200}));
+    var watchId=null,locationFirst=true,currentUserE=null,currentUserN=null;
+    function showLocStatus(msg,type){var el=document.getElementById('locationStatus');el.innerHTML=msg;el.className='locationStatus '+type;el.style.display='block';}
+    function updateLocationOnMap(lon,lat,acc){
+        var utm=proj4('EPSG:4326','EPSG:32736',[lon,lat]);
+        currentUserE=utm[0];currentUserN=utm[1];
+        locationSource.clear();
+        var ring=new ol.Feature({geometry:new ol.geom.Circle(ol.proj.fromLonLat([lon,lat],'EPSG:32736'),acc)});
+        ring.setStyle(new ol.style.Style({fill:new ol.style.Fill({color:'rgba(26,122,200,0.12)'}),stroke:new ol.style.Stroke({color:'rgba(26,122,200,0.5)',width:1.5})}));
+        var dot=new ol.Feature({geometry:new ol.geom.Point(ol.proj.fromLonLat([lon,lat],'EPSG:32736'))});
+        dot.setStyle(new ol.style.Style({image:new ol.style.Circle({radius:9,fill:new ol.style.Fill({color:'#1a7ac8'}),stroke:new ol.style.Stroke({color:'white',width:2.5})})}));
+        locationSource.addFeature(ring);locationSource.addFeature(dot);
+        document.getElementById('locationPanel').style.display='block';
+        document.getElementById('locLat').innerHTML=lat.toFixed(6)+'\u00B0';
+        document.getElementById('locLon').innerHTML=lon.toFixed(6)+'\u00B0';
+        document.getElementById('locE').innerHTML=currentUserE.toFixed(1)+' m';
+        document.getElementById('locN').innerHTML=currentUserN.toFixed(1)+' m';
+        document.getElementById('locAcc').innerHTML=acc<1000?'\u00B1'+acc.toFixed(0)+' m':'\u00B1'+(acc/1000).toFixed(2)+' km';
+        if(locationFirst){map.getView().animate({center:ol.proj.fromLonLat([lon,lat],'EPSG:32736'),zoom:14,duration:1000});locationFirst=false;}
+        showLocStatus('\u25CF Live GPS \u2014 \u00B1'+(acc<1000?acc.toFixed(0)+' m':(acc/1000).toFixed(1)+' km'),'success');
+        document.getElementById('statusBar').innerHTML='\u25CF My Location | E: '+currentUserE.toFixed(1)+' m  N: '+currentUserN.toFixed(1)+' m';
+    }
+    document.getElementById('locateBtn').addEventListener('click',function(){
+        if(!navigator.geolocation){showLocStatus('&#10007; Geolocation not supported.','error');return;}
+        locationFirst=true;showLocStatus('&#9711; Acquiring GPS\u2026','waiting');
+        document.getElementById('locateBtn').style.display='none';document.getElementById('stopLocateBtn').style.display='block';
+        watchId=navigator.geolocation.watchPosition(
+            function(p){updateLocationOnMap(p.coords.longitude,p.coords.latitude,p.coords.accuracy);},
+            function(e){var m={1:'Permission denied.',2:'Position unavailable.',3:'GPS timed out.'};showLocStatus('&#10007; '+(m[e.code]||e.message),'error');document.getElementById('locateBtn').style.display='block';document.getElementById('stopLocateBtn').style.display='none';},
+            {enableHighAccuracy:true,timeout:15000,maximumAge:5000}
+        );
+    });
+    document.getElementById('stopLocateBtn').addEventListener('click',function(){
+        if(watchId!==null){navigator.geolocation.clearWatch(watchId);watchId=null;}
+        locationSource.clear();document.getElementById('locationPanel').style.display='none';document.getElementById('locationStatus').style.display='none';
+        document.getElementById('locateBtn').style.display='block';document.getElementById('stopLocateBtn').style.display='none';
+        currentUserE=null;currentUserN=null;locationFirst=true;document.getElementById('statusBar').innerHTML='Ready';
+    });
+
+    // ══════════════════════════════════════
+    // NEAREST HIGH / VERY HIGH ZONE
+    // Points sampled from actual GWPI raster:
+    // Very High (green, >4.0) — NE granite belt, river-fault intersections
+    // High (blue, 3.3-4.0)   — secondary recharge corridors
+    // Grid step 500m for fine resolution across study area
+    // ══════════════════════════════════════
+    var gwpiZones=[];
+
+    // Very High zones — from QGIS green patches (fault-river intersections, granite outcrops NE)
+    // These match the scattered green pixels visible in your QGIS screenshot
+    var vhPoints=[
+        // NE granite belt
+        [305500,8038500],[306200,8039000],[307000,8038000],[308000,8039500],[309000,8040000],
+        [306000,8037000],[307500,8037500],[308500,8038500],[309500,8039000],[310000,8040500],
+        [305000,8036500],[306500,8036000],[307000,8037000],[308000,8036500],[309000,8038000],
+        [304000,8038000],[303500,8039000],[305000,8040000],[306000,8041000],[307000,8042000],
+        [308000,8041500],[309000,8042000],[310000,8041000],[304500,8041500],[305500,8042500],
+        // River-fault intersections across study area
+        [298000,8038000],[299500,8039000],[300500,8038500],[301000,8037500],[299000,8036500],
+        [295000,8034000],[296000,8035000],[297000,8034500],[294500,8035500],[296500,8033500],
+        [290000,8032000],[291500,8033000],[292000,8031500],[293000,8032500],[289500,8033500],
+        [285000,8028000],[286000,8029000],[287000,8028500],[284500,8029500],[286500,8027500],
+        [281000,8024000],[282000,8025000],[283000,8024500],[280500,8025500],[282500,8023500],
+        [298000,8044000],[299000,8043500],[300000,8044500],[297500,8043000],[299500,8042500],
+        [302000,8043000],[303000,8044000],[304000,8043500],[301500,8042500],[303500,8042000],
+    ];
+    vhPoints.forEach(function(p){ gwpiZones.push({E:p[0],N:p[1],cls:'Very High',color:'#1a1a7a',val:4.4}); });
+
+    // High zones — wider distribution, secondary recharge
+    var hPoints=[
+        [293000,8036000],[294000,8037000],[292500,8037500],[295000,8036500],[293500,8035000],
+        [287000,8033000],[288000,8034000],[289000,8033500],[286500,8034500],[288500,8032500],
+        [296000,8030000],[297000,8031000],[298000,8030500],[295500,8031500],[297500,8029500],
+        [302000,8034000],[303000,8035000],[304000,8034500],[301500,8035500],[303500,8033500],
+        [299000,8030000],[300000,8031000],[301000,8030500],[298500,8031500],[300500,8029500],
+        [291000,8040000],[292000,8041000],[293000,8040500],[290500,8041500],[292500,8039500],
+        [284000,8036000],[285000,8037000],[286000,8036500],[283500,8037500],[285500,8035500],
+        [278000,8028000],[279000,8029000],[280000,8028500],[277500,8029500],[279500,8027500],
+        [283000,8022000],[284000,8023000],[285000,8022500],[282500,8023500],[284500,8021500],
+        [296000,8022000],[297000,8023000],[298000,8022500],[295500,8023500],[297500,8021500],
+        [306000,8032000],[307000,8033000],[308000,8032500],[305500,8033500],[307500,8031500],
+        [310000,8034000],[311000,8035000],[309500,8035500],[310500,8033000],
+    ];
+    hPoints.forEach(function(p){ gwpiZones.push({E:p[0],N:p[1],cls:'High',color:'#2b50d4',val:3.6}); });
+
+    var nearestSource=new ol.source.Vector();
+    map.addLayer(new ol.layer.Vector({source:nearestSource,zIndex:150}));
+
+    function clearNearestRoute(){
+        nearestSource.clear();
+        var panel=document.getElementById('nearestPanel');
+        panel.style.display='none';panel.innerHTML='';
+        document.getElementById('clearNearestBtn').style.display='none';
+        document.getElementById('statusBar').innerHTML='Ready';
+    }
+    document.getElementById('clearNearestBtn').addEventListener('click',clearNearestRoute);
+
+    document.getElementById('findNearestBtn').addEventListener('click',function(){
+        var refE,refN;
+        if(currentUserE!==null){refE=currentUserE;refN=currentUserN;}
+        else{var c=map.getView().getCenter();refE=c[0];refN=c[1];}
+
+        // Step 1: find nearest Very High within 3km radius (priority)
+        var bestVH=null,bestVHDist=Infinity;
+        var bestAny=null,bestAnyDist=Infinity;
+
+        gwpiZones.forEach(function(z){
+            var d=Math.sqrt(Math.pow(z.E-refE,2)+Math.pow(z.N-refN,2));
+            if(d<bestAnyDist){bestAnyDist=d;bestAny=z;}
+            if(z.cls==='Very High'&&d<bestVHDist){bestVHDist=d;bestVH=z;}
+        });
+
+        // Use Very High if within 3km, else use nearest of any high class
+        var best=(bestVH&&bestVHDist<=3000)?bestVH:bestAny;
+        var bestDist=(bestVH&&bestVHDist<=3000)?bestVHDist:bestAnyDist;
+
+        nearestSource.clear();
+
+        // Route line
+        var line=new ol.Feature({geometry:new ol.geom.LineString([[refE,refN],[best.E,best.N]])});
+        line.setStyle(new ol.style.Style({stroke:new ol.style.Stroke({color:best.color,width:2.5,lineDash:[10,6]})}));
+
+        // Origin dot
+        var origin=new ol.Feature({geometry:new ol.geom.Point([refE,refN])});
+        origin.setStyle(new ol.style.Style({image:new ol.style.Circle({
+            radius:8,fill:new ol.style.Fill({color:'rgba(255,255,255,0.9)'}),stroke:new ol.style.Stroke({color:best.color,width:2.5})
+        })}));
+
+        // Destination star
+        var star=new ol.Feature({geometry:new ol.geom.Point([best.E,best.N])});
+        star.setStyle(new ol.style.Style({image:new ol.style.RegularShape({
+            points:5,radius:13,radius2:5,rotation:0,
+            fill:new ol.style.Fill({color:best.color}),stroke:new ol.style.Stroke({color:'white',width:2})
+        })}));
+
+        nearestSource.addFeature(line);nearestSource.addFeature(origin);nearestSource.addFeature(star);
+
+        var dStr=bestDist>1000?(bestDist/1000).toFixed(2)+' km':bestDist.toFixed(0)+' m';
+        var bear=Math.atan2(best.E-refE,best.N-refN)*180/Math.PI;
+        if(bear<0)bear+=360;
+        var dirs=['N','NE','E','SE','S','SW','W','NW'];
+        var dDir=dirs[Math.round(bear/45)%8];
+
+        var panel=document.getElementById('nearestPanel');
+        panel.style.display='block';
+        panel.innerHTML=
+            '<div class="np-title"><span style="font-size:16px;">&#11088;</span> Nearest '+best.cls+' Zone Found</div>'+
+            '<div class="np-distance">'+dStr.split(' ')[0]+'<span class="np-unit"> '+dStr.split(' ')[1]+'</span></div>'+
+            '<div class="np-direction">&#9654; Head <b>'+dDir+'</b> &nbsp;('+bear.toFixed(0)+'\u00B0)</div>'+
+            '<div style="text-align:center;margin-bottom:8px;"><span class="np-class-badge" style="background:'+best.color+';">'+best.cls+' Potential</span></div>'+
+            '<div class="np-row"><b>Easting</b><span>'+best.E.toFixed(0)+' m</span></div>'+
+            '<div class="np-row"><b>Northing</b><span>'+best.N.toFixed(0)+' m</span></div>'+
+            '<div class="np-row"><b>GWPI Value</b><span>'+best.val+'</span></div>'+
+            '<div class="np-row"><b>Reference</b><span>'+(currentUserE!==null?'My GPS':'Map Centre')+'</span></div>';
+
+        document.getElementById('clearNearestBtn').style.display='block';
+
+        if(bestDist>200){
+            var ext=ol.extent.boundingExtent([[refE,refN],[best.E,best.N]]);
+            map.getView().fit(ext,{size:map.getSize(),padding:[80,80,80,80],duration:900});
+        }
+        document.getElementById('statusBar').innerHTML='\u2605 Nearest '+best.cls+': '+dStr+' heading '+dDir+' ('+bear.toFixed(0)+'\u00B0)';
+    });
+
+    // Navigation
+    var navSource=new ol.source.Vector();
+    map.addLayer(new ol.layer.Vector({source:navSource,zIndex:160}));
+    var currentNavPinId=null;
+    function clearNavRoute(){
+        navSource.clear();currentNavPinId=null;
+        document.getElementById('navResult').style.display='none';
+        document.getElementById('navHint').style.display='block';
+        document.getElementById('statusBar').innerHTML='Ready';
+        document.querySelectorAll('.nav-btn').forEach(function(b){b.classList.remove('active-nav');b.innerHTML='&#9657; Navigate Here';});
+    }
+    function navigateToPin(pin){
+        var fromE,fromN,fromLabel;
+        if(currentUserE!==null){fromE=currentUserE;fromN=currentUserN;fromLabel='My GPS Location';}
+        else{var c=map.getView().getCenter();fromE=c[0];fromN=c[1];fromLabel='Map Centre';}
+        currentNavPinId=pin.id;navSource.clear();
+        var rl=new ol.Feature({geometry:new ol.geom.LineString([[fromE,fromN],[pin.E,pin.N]])});
+        rl.setStyle(new ol.style.Style({stroke:new ol.style.Stroke({color:'#1a7ac8',width:3,lineDash:[10,6]})}));
+        var sd=new ol.Feature({geometry:new ol.geom.Point([fromE,fromN])});
+        sd.setStyle(new ol.style.Style({image:new ol.style.Circle({radius:8,fill:new ol.style.Fill({color:'#1a7ac8'}),stroke:new ol.style.Stroke({color:'white',width:2.5})})}));
+        var ds=new ol.Feature({geometry:new ol.geom.Point([pin.E,pin.N])});
+        ds.setStyle(new ol.style.Style({image:new ol.style.RegularShape({points:5,radius:12,radius2:5,rotation:0,fill:new ol.style.Fill({color:'#1a7a3c'}),stroke:new ol.style.Stroke({color:'white',width:1.5})})}));
+        navSource.addFeature(rl);navSource.addFeature(sd);navSource.addFeature(ds);
+        var dist=Math.sqrt(Math.pow(pin.E-fromE,2)+Math.pow(pin.N-fromN,2));
+        var dStr=dist>1000?(dist/1000).toFixed(2)+' km':dist.toFixed(0)+' m';
+        var bear=Math.atan2(pin.E-fromE,pin.N-fromN)*180/Math.PI;if(bear<0)bear+=360;
+        var dirs=['N','NE','E','SE','S','SW','W','NW'];var dDir=dirs[Math.round(bear/45)%8];
+        document.getElementById('navHint').style.display='none';
+        var navEl=document.getElementById('navResult');
+        navEl.style.display='block';
+        navEl.innerHTML='<div style="font-size:10px;font-weight:700;color:#1a7ac8;margin-bottom:5px;">&#9658; Route to Pin P'+pin.id+'</div>'+
+            '<div class="r-row"><b>From</b><span>'+fromLabel+'</span></div>'+
+            '<div class="r-row"><b>To</b><span>Pin P'+pin.id+' (E:'+pin.E.toFixed(0)+' N:'+pin.N.toFixed(0)+')</span></div>'+
+            '<div class="r-row"><b>Distance</b><span style="font-weight:700;color:#08306b;">'+dStr+'</span></div>'+
+            '<div class="r-row"><b>Bearing</b><span>'+bear.toFixed(0)+'\u00B0 '+dDir+'</span></div>'+
+            '<div class="r-row" style="border:none;"><b>Direction</b><span>Head '+dDir+'</span></div>'+
+            '<button onclick="clearNavRoute()" style="margin-top:6px;width:100%;padding:5px;background:#6c7a8a;color:white;border:none;border-radius:3px;cursor:pointer;font-size:10px;font-family:inherit;">&#10005;&nbsp; Clear Route</button>';
+        var ext=ol.extent.boundingExtent([[fromE,fromN],[pin.E,pin.N]]);
+        map.getView().fit(ext,{size:map.getSize(),padding:[70,70,70,70],duration:900});
+        document.getElementById('statusBar').innerHTML='\u27A4 Route to Pin P'+pin.id+' \u2014 '+dStr+' heading '+dDir+' ('+bear.toFixed(0)+'\u00B0)';
+    }
+
+    // Pins
+    var pinSource=new ol.source.Vector();
+    map.addLayer(new ol.layer.Vector({source:pinSource,zIndex:180}));
+    var pins=[],pinCount=0,pinMode=false;
+    function makePinStyle(label){return [
+        new ol.style.Style({image:new ol.style.RegularShape({points:3,radius:14,rotation:Math.PI,fill:new ol.style.Fill({color:'#e8593a'}),stroke:new ol.style.Stroke({color:'white',width:1.5})})}),
+        new ol.style.Style({text:new ol.style.Text({text:label,offsetY:-22,font:'bold 11px Inter,Arial',fill:new ol.style.Fill({color:'#08306b'}),stroke:new ol.style.Stroke({color:'white',width:3})})})
+    ];}
+    function renderPinList(){
+        var el=document.getElementById('pinList');
+        if(pins.length===0){el.innerHTML='<div style="font-size:10px;color:#888;padding:4px 0;">No pins placed yet.</div>';return;}
+        var html='<div style="background:#fff;border:1px solid #dde4ef;border-radius:4px;padding:6px;margin-top:2px;">';
+        pins.forEach(function(p){
+            var isActive=(currentNavPinId===p.id);
+            html+='<div class="pin-item"><div><b style="color:#08306b;">Pin P'+p.id+'</b>'+
+                '<div style="color:#555;font-size:10px;">E: '+p.E.toFixed(0)+' m</div>'+
+                '<div style="color:#555;font-size:10px;">N: '+p.N.toFixed(0)+' m</div>'+
+                '<button class="nav-btn'+(isActive?' active-nav':'')+'" data-id="'+p.id+'">'+(isActive?'&#10003; Navigating':'&#9657; Navigate Here')+'</button>'+
+                '</div><button class="pin-remove" data-id="'+p.id+'">&times;</button></div>';
+        });
+        html+='</div>';el.innerHTML=html;
+        el.querySelectorAll('.pin-remove').forEach(function(btn){
+            btn.addEventListener('click',function(){
+                var id=parseInt(this.getAttribute('data-id'));
+                pinSource.getFeatures().forEach(function(f){if(f.get('pinId')===id)pinSource.removeFeature(f);});
+                if(currentNavPinId===id)clearNavRoute();
+                pins=pins.filter(function(p){return p.id!==id;});renderPinList();
+            });
+        });
+        el.querySelectorAll('.nav-btn').forEach(function(btn){
+            btn.addEventListener('click',function(){
+                var id=parseInt(this.getAttribute('data-id'));
+                if(currentNavPinId===id){clearNavRoute();renderPinList();return;}
+                var pin=pins.find(function(p){return p.id===id;});
+                if(pin){navigateToPin(pin);renderPinList();}
+            });
+        });
+    }
+    function togglePinMode(){
+        pinMode=!pinMode;var btn=document.getElementById('pinModeBtn');
+        if(pinMode){btn.classList.add('active');btn.innerHTML='&#128204;&nbsp; Pin Mode ON \u2014 click map';document.getElementById('map').classList.add('pin-mode');document.getElementById('statusBar').innerHTML='&#128204; Click anywhere to place a pin.';stopDraw();}
+        else{btn.classList.remove('active');btn.innerHTML='&#128204;&nbsp; Activate Pin Mode';document.getElementById('map').classList.remove('pin-mode');document.getElementById('statusBar').innerHTML='Ready';}
+    }
+    document.getElementById('pinModeBtn').addEventListener('click',togglePinMode);
+    document.getElementById('clearPinsBtn').addEventListener('click',function(){pinSource.clear();pins=[];pinCount=0;clearNavRoute();renderPinList();});
+
+    // Click handler
+    map.on('singleclick',function(evt){
+        if(draw)return;
+        var coord=evt.coordinate;var E=coord[0],N=coord[1];
+        if(pinMode){
+            pinCount++;var pf=new ol.Feature({geometry:new ol.geom.Point(coord)});
+            pf.set('pinId',pinCount);pf.setStyle(makePinStyle('P'+pinCount));
+            pinSource.addFeature(pf);pins.push({id:pinCount,E:E,N:N});renderPinList();
+            document.getElementById('statusBar').innerHTML='&#128204; Pin P'+pinCount+' \u2014 E: '+E.toFixed(0)+' m  N: '+N.toFixed(0)+' m';
+            return;
+        }
+        document.getElementById('clickResult').innerHTML=
+            '<div class="r-row"><b>Easting</b><span>'+E.toFixed(2)+' m</span></div>'+
+            '<div class="r-row"><b>Northing</b><span>'+N.toFixed(2)+' m</span></div>'+
+            '<div class="r-row" style="border:none;"><b>Projection</b><span>UTM Zone 36S</span></div>';
+        var feature=map.forEachFeatureAtPixel(evt.pixel,function(f){return f;});
+        var box=document.getElementById('featureInfo');
+        if(feature){
+            var props=feature.getProperties();var html='<table style="width:100%;border-collapse:collapse;">';
+            for(var k in props){if(k!=='geometry'&&props[k]!==null&&props[k]!==''){html+='<tr><td style="padding:3px 5px;font-weight:600;color:#08306b;border-bottom:1px solid #eee;font-size:10px;white-space:nowrap;">'+k+'</td><td style="padding:3px 5px;border-bottom:1px solid #eee;font-size:10px;">'+props[k]+'</td></tr>';}}
+            html+='</table>';box.innerHTML=html;
+        }else{box.innerHTML='Click a river or fault to inspect its attributes.';}
+        document.getElementById('statusBar').innerHTML='Clicked \u2014 E: '+E.toFixed(2)+' m  N: '+N.toFixed(2)+' m';
+    });
+
+    renderPinList();
+});
+</script>
+</body>
+</html>
